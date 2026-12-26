@@ -13,8 +13,9 @@ python3 agent.py "How much is the mechanical keyboard?"
 ```
 
 No extra packages needed. If you set an `OPENAI_API_KEY` it uses the
-real OpenAI model. Without a key, a small demo model runs instead so
-you can still see how it works.
+real OpenAI model (see `.env.example`). Without a key, a small demo
+model runs instead so you can still see how it works. Never commit
+your real key to GitHub - `.env` is in `.gitignore`.
 
 Output:
 
