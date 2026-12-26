@@ -1,114 +1,61 @@
-# Agentic AI Beginner Task — One Tool Call
+# My first tool-using AI
 
-A simple script where an AI model can call one function:
-`get_product_price`, which looks up a product's price in a local file
-(`products.json`).
+This is Quest 1 from the Nexlevr Agentic AI Developer beginner track.
 
-Built for the Nexlevr Agentic AI Developer beginner track, Quest 1:
-*"Build a simple script where an AI model can call one function (for
-example, look up a product's price in a local file). Explain each step
-of the tool-use loop in your README."*
+The idea is simple: I ask a question like "how much is the mechanical
+keyboard?", and instead of guessing, the model calls a function to
+check the price from a local file.
 
 ## How to run
 
-No packages to install — Python 3.10+ standard library only.
-
-```bash
+```
 python3 agent.py "How much is the mechanical keyboard?"
 ```
 
-With no API key, a small built-in demo model runs the loop offline so
-you can see every step. To use a real model instead:
+No extra packages needed. If you set an `OPENAI_API_KEY` it uses the
+real OpenAI model. Without a key, a small demo model runs instead so
+you can still see how it works.
 
-```bash
-OPENAI_API_KEY=sk-... python3 agent.py "Price of a usb-c hub?"
-# optional: OPENAI_MODEL=gpt-4o-mini (this is the default)
-```
-
-Example output (demo mode):
+Output:
 
 ```
-(No OPENAI_API_KEY set - running the built-in demo model.)
-
 [1] User: How much is the mechanical keyboard?
 [2] Model requests tool call: get_product_price({"product_name": "mechanical keyboard"})
 [3] Tool result: {"found": true, "name": "Mechanical Keyboard", "price": 3499, "currency": "INR"}
 [4] Model answer: The Mechanical Keyboard costs 3499 INR.
 ```
 
-## The tool-use loop, step by step
+## How the tool-use loop works
 
-An "agent" is a model plus tools plus a loop. The model itself cannot
-read files or run code — it can only *ask* for a function to be run.
-The script around it does the actual work. One full turn looks like
-this:
+1. **I define the tool.** In `agent.py` there's a `TOOLS` list that
+   describes one function, `get_product_price`, and what input it
+   needs (`product_name`). This is how the model knows the function
+   exists.
 
-### Step 1 — Define the tool
+2. **I write the actual function.** `get_product_price()` opens
+   `products.json`, searches for the product, and returns the price.
+   If the product isn't there, it returns the list of available
+   products instead of crashing.
 
-Before the conversation starts, the script describes the available
-function to the model as a JSON schema (`TOOLS` in `agent.py`): its
-name (`get_product_price`), what it does, and the arguments it takes
-(`product_name`, a string). This description is how the model knows
-the tool exists and when it might be useful.
+3. **The model asks for the tool.** When I ask about a price, the
+   model doesn't know it, so it replies with a tool call request —
+   basically "run get_product_price with product_name = mechanical
+   keyboard". The model picks the argument from my question.
 
-### Step 2 — Implement the function
+4. **My script runs it.** The model can't run code itself. My script
+   takes the request, checks the function name against a small list
+   of allowed functions, and runs it.
 
-`get_product_price()` is ordinary Python. It opens the local
-`products.json` catalogue, finds the product (exact match first, then
-a partial match so "keyboard" still works), and returns the name,
-price and currency as a dictionary. If the product is missing it
-returns `{"found": false, ...}` plus the list of available products —
-errors come back as data, so the model can explain them instead of
-crashing.
+5. **Result goes back, model answers.** The price is sent back to the
+   model, and now it can reply properly: "The Mechanical Keyboard
+   costs 3499 INR."
 
-A registry (`AVAILABLE_FUNCTIONS`) maps tool names to real functions.
-The script only ever runs functions in this registry, never arbitrary
-code suggested by the model. That boundary is what makes tool use safe.
-
-### Step 3 — The model requests a tool call
-
-The user's question and the tool schema go to the model. Instead of
-answering directly (it doesn't know the price), the model replies
-with a structured tool-call request: the function name and the
-arguments it chose, e.g.
-`get_product_price({"product_name": "mechanical keyboard"})`.
-Choosing the arguments from natural language is the model's job.
-
-### Step 4 — The script executes the function
-
-The script reads the request, looks the name up in the registry, and
-calls the real Python function with those arguments. The result —
-`{"found": true, "name": "Mechanical Keyboard", "price": 3499, ...}` —
-is printed so you can see exactly what the tool returned.
-
-### Step 5 — The result goes back to the model
-
-The tool result is appended to the conversation as a `tool` message
-tied to the call's ID, and sent to the model again. Now the model has
-the fact it was missing, so it writes the final natural-language
-answer: *"The Mechanical Keyboard costs 3499 INR."*
-
-### The loop
-
-Steps 3–5 repeat: each model reply is either another tool-call
-request (run it, send the result back) or a final text answer (stop).
-A safety cap of 5 rounds guarantees the loop always terminates. With
-one tool, one round is normally enough, but the same loop scales to
-many tools and multi-step tasks — that repetition is what makes it
-"agentic" rather than a single API call.
+Then it loops — if the model asks for another tool call, steps 3-5
+repeat. I capped it at 5 rounds so it can't loop forever. For one
+tool, one round is enough, but this same loop is how bigger agents
+chain multiple tools together.
 
 ## Files
 
-| File | Purpose |
-| --- | --- |
-| `agent.py` | The agent: tool schema, function, demo model, real-model mode, and the loop |
-| `products.json` | Local product catalogue the tool reads |
-| `README.md` | This explanation |
-
-## Notes
-
-- Demo mode exists so the project runs anywhere with zero setup; the
-  tool-call shape it emits is the same one a real model returns, so
-  the loop code is identical in both modes.
-- In real mode the script talks to the OpenAI Chat Completions API
-  using only `urllib` from the standard library.
+- `agent.py` — the main script
+- `products.json` — product list with prices

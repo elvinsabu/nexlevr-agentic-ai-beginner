@@ -1,25 +1,11 @@
 #!/usr/bin/env python3
-"""
-A minimal agentic AI script: a model that can call one function.
-
-The model is given a single tool, `get_product_price`, which looks a
-product up in a local JSON file (products.json). The script runs the
-full tool-use loop:
-
-    user question -> model requests a tool call -> script runs the
-    function -> tool result goes back to the model -> model answers.
-
-Two modes:
-  * Real model: if OPENAI_API_KEY is set, the script calls the OpenAI
-    Chat Completions API with tool calling (stdlib only, no packages).
-  * Demo model: with no API key, a tiny built-in stand-in "model"
-    emits the same tool-call shape, so the loop runs offline and the
-    mechanics are easy to follow.
-
-Usage:
-    python3 agent.py "How much is the mechanical keyboard?"
-    OPENAI_API_KEY=sk-... python3 agent.py "Price of a usb-c hub?"
-"""
+# Quest 1 - first tool-using AI
+# The model can call one function: get_product_price()
+# It looks up the price from products.json (local file).
+#
+# Run:  python3 agent.py "How much is the mechanical keyboard?"
+# If OPENAI_API_KEY is set it uses the real OpenAI model,
+# otherwise a small demo model runs so it works offline.
 
 import json
 import os
@@ -29,12 +15,6 @@ from pathlib import Path
 
 PRODUCTS_FILE = Path(__file__).with_name("products.json")
 
-# ---------------------------------------------------------------------------
-# Step 1: Define the tool.
-# The schema tells the model what the function is called, what it does,
-# and what arguments it needs. The model never runs code itself; it only
-# *requests* a call with arguments matching this schema.
-# ---------------------------------------------------------------------------
 TOOLS = [
     {
         "type": "function",
@@ -56,12 +36,6 @@ TOOLS = [
 ]
 
 
-# ---------------------------------------------------------------------------
-# Step 2: Implement the function the tool points to.
-# This is ordinary Python. It reads the local file and returns a result
-# the model can use. Errors are returned as data, not raised, so the
-# model can explain them to the user.
-# ---------------------------------------------------------------------------
 def get_product_price(product_name: str) -> dict:
     catalogue = json.loads(PRODUCTS_FILE.read_text())
     key = product_name.strip().lower()
@@ -81,18 +55,12 @@ AVAILABLE_FUNCTIONS = {"get_product_price": get_product_price}
 
 
 def run_tool_call(name: str, arguments: dict) -> dict:
-    """Step 4 helper: execute one tool call the model requested."""
     function = AVAILABLE_FUNCTIONS.get(name)
     if function is None:
         return {"error": f"Unknown tool: {name}"}
     return function(**arguments)
 
 
-# ---------------------------------------------------------------------------
-# Demo model: a stand-in used when no API key is configured. It produces
-# exactly the same kind of tool-call request a real model would, so the
-# loop below is identical in both modes.
-# ---------------------------------------------------------------------------
 def demo_model_tool_call(question: str) -> dict | None:
     catalogue = json.loads(PRODUCTS_FILE.read_text())
     lowered = question.lower()
@@ -133,9 +101,6 @@ def run_demo(question: str) -> str:
     return answer
 
 
-# ---------------------------------------------------------------------------
-# Real model: OpenAI Chat Completions with tool calling.
-# ---------------------------------------------------------------------------
 def call_openai(messages: list, api_key: str) -> dict:
     body = json.dumps({
         "model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
