@@ -8,3 +8,6 @@ My work for the beginner quests, one folder per quest.
 - [Quest 2 - Daily trends digest agent](quest2-daily-trends-digest/) -
   an agent that reads 5 tech RSS feeds and writes a daily 5-bullet
   digest with source links and post ideas.
+- [Quest 3 - Workflows vs agents](quest3-workflows-vs-agents/) -
+  a short design doc comparing fixed workflows and AI agents,
+  with 3 business examples and a recommendation for each.
